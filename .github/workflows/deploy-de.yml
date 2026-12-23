@@ -1,0 +1,52 @@
+# Publishes the GERMAN site (lucianoreinbold.de).
+# This repository holds no website code. It downloads the code from the
+# repository "lucianoreinbold.com" (same GitHub account), builds the German
+# version and publishes it.
+#
+# When it runs:
+#  - by hand: Actions tab > "Deploy lucianoreinbold.de" > "Run workflow"
+#  - automatically every day at 05:17 (UTC)
+#  - automatically after each English deploy, if DE_TRIGGER_TOKEN is set
+#    in the repository "lucianoreinbold.com" (optional, see manual)
+
+name: Deploy lucianoreinbold.de
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SITE_LANG: de
+    steps:
+      - name: Checkout the website code from lucianoreinbold.com
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/lucianoreinbold.com
+      - name: Build (German)
+        uses: withastro/action@v6
+        with:
+          node-version: 24
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
